@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BFHL Tree Analyzer | Chitkara Challenge</title>
+  <meta name="description" content="Analyze hierarchical node relationships and visualize tree structures through the BFHL REST API." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Animated Background ─────────────────────────────── -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- ── App Shell ───────────────────────────────────────── -->
+  <div class="app-shell">
+
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="5" r="4" fill="url(#g1)"/>
+              <circle cx="5"  cy="22" r="4" fill="url(#g1)"/>
+              <circle cx="23" cy="22" r="4" fill="url(#g1)"/>
+              <line x1="14" y1="9" x2="5"  y2="18" stroke="url(#g1)" stroke-width="2"/>
+              <line x1="14" y1="9" x2="23" y2="18" stroke="url(#g1)" stroke-width="2"/>
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#818cf8"/>
+                  <stop offset="1" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <span class="brand-name">BFHL</span>
+        </div>
+        <h1 class="site-title">Tree Hierarchy Analyzer</h1>
+        <p class="site-subtitle">Process node edges · Detect cycles · Visualize structures</p>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ── Input Card ──────────────────────────────────── -->
+      <section class="card input-card" id="inputSection">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="card-icon">⌨️</span>
+            Node Input
+          </h2>
+          <span class="badge badge-info">POST /bfhl</span>
+        </div>
+
+        <p class="input-hint">
+          Enter edges one per line or comma-separated &mdash;
+          format: <code>X-&gt;Y</code> where X, Y are single uppercase letters.
+        </p>
+
+        <textarea
+          id="nodeInput"
+          class="node-textarea"
+          spellcheck="false"
+          placeholder="A->B&#10;A->C&#10;B->D&#10;X->Y&#10;Y->Z&#10;Z->X"
+          rows="9"
+          aria-label="Node edge input"
+        ></textarea>
+
+        <div class="action-row">
+          <button id="submitBtn" class="btn btn-primary" onclick="submitData()">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Analyze
+          </button>
+          <button class="btn btn-secondary" onclick="loadExample()">Load Example</button>
+          <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+        </div>
+      </section>
+
+      <!-- ── Loading ─────────────────────────────────────── -->
+      <section id="loadingSection" class="loading-section hidden" aria-live="polite">
+        <div class="loader-ring"></div>
+        <p>Processing hierarchy…</p>
+      </section>
+
+      <!-- ── Error ───────────────────────────────────────── -->
+      <section id="errorSection" class="error-section hidden" aria-live="assertive">
+        <div class="error-card">
+          <span class="error-icon">⚠️</span>
+          <p id="errorMessage">Something went wrong.</p>
+        </div>
+      </section>
+
+      <!-- ── Results ─────────────────────────────────────── -->
+      <section id="resultsSection" class="results-section hidden">
+
+        <!-- User Info -->
+        <div class="card user-info-card" id="userInfoCard">
+          <div class="card-header">
+            <h2 class="card-title"><span class="card-icon">🪪</span> Submission Identity</h2>
+          </div>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">User ID</span>
+              <span id="userId" class="info-value mono"></span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email</span>
+              <span id="emailId" class="info-value mono"></span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Roll Number</span>
+              <span id="rollNumber" class="info-value mono"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="card summary-card" id="summaryCard">
+          <div class="card-header">
+            <h2 class="card-title"><span class="card-icon">📊</span> Summary</h2>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item" id="statTrees">
+              <div class="stat-value" id="totalTrees">—</div>
+              <div class="stat-label">Valid Trees</div>
+            </div>
+            <div class="stat-item" id="statCycles">
+              <div class="stat-value" id="totalCycles">—</div>
+              <div class="stat-label">Cyclic Groups</div>
+            </div>
+            <div class="stat-item" id="statLargest">
+              <div class="stat-value" id="largestTree">—</div>
+              <div class="stat-label">Largest Tree Root</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hierarchies -->
+        <div class="hierarchies-section" id="hierarchiesSection">
+          <h2 class="section-title">
+            <span class="section-icon">🌲</span>
+            Hierarchies
+            <span id="hierarchyCount" class="count-chip"></span>
+          </h2>
+          <div id="hierarchiesGrid" class="hierarchies-grid"></div>
+        </div>
+
+        <!-- Invalid + Duplicates -->
+        <div class="meta-row">
+          <div class="card meta-card" id="invalidCard">
+            <div class="card-header">
+              <h3 class="card-title"><span class="card-icon">🚫</span> Invalid Entries</h3>
+              <span id="invalidCount" class="count-chip"></span>
+            </div>
+            <div id="invalidEntries" class="badge-list"></div>
+          </div>
+          <div class="card meta-card" id="duplicatesCard">
+            <div class="card-header">
+              <h3 class="card-title"><span class="card-icon">🔁</span> Duplicate Edges</h3>
+              <span id="duplicateCount" class="count-chip"></span>
+            </div>
+            <div id="duplicateEdges" class="badge-list"></div>
+          </div>
+        </div>
+
+        <!-- Raw JSON -->
+        <div class="card raw-card" id="rawCard">
+          <div class="card-header">
+            <h3 class="card-title"><span class="card-icon">{ }</span> Raw Response</h3>
+            <button class="btn btn-ghost btn-sm" onclick="copyJson()" id="copyBtn">Copy</button>
+          </div>
+          <pre id="rawResponse" class="raw-json"></pre>
+        </div>
+
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <p>Chitkara University · Full Stack Engineering Challenge · Round 1</p>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

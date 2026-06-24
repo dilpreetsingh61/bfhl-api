@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Lock files (keep package-lock.json for reproducibility, but you can ignore it)
+# package-lock.json
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Vercel
+.vercel
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# PDF (challenge spec - not needed in repo)
+*.pdf
